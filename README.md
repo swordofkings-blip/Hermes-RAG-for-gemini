@@ -28,7 +28,9 @@ Pairs naturally with **Live AI Router** using the same Google API key.
    # Example: ~/.hermes/plugins/gemini-rag  (or <HERMES_HOME>/plugins/gemini-rag)
    git clone <repo-url> ~/.hermes/plugins/gemini-rag
    ```
-2. Provide your Google API key via `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) in Hermes's environment / `.env` / secret store.
+2. Provide your Google API key using either method (checked in this order):
+   - **Live AI Router**: Automatically shares and decrypts the `"google"` key saved via Live AI Router's settings UI (`<HERMES_HOME>/live-ai-router/api_keys.json`).
+   - **Hermes environment / `.env` / secret store**: Set `GEMINI_API_KEY` (or `GOOGLE_API_KEY`).
 3. Restart Hermes Agent — `gemini-rag` is loaded automatically via `plugin.yaml`.
 
 ---
@@ -40,3 +42,18 @@ Pairs naturally with **Live AI Router** using the same Google API key.
 | `GEMINI_API_KEY` / `GOOGLE_API_KEY` | *(required for cloud embeddings)* | Google AI Studio API key |
 | `GEMINI_RAG_DECISION` | `1` | Set to `0` / `false` to disable Decisions API noise filtering & reranking |
 | `GEMINI_DECISION_MODEL` | `gemini-decision-1` | Decisions API model ID |
+
+---
+
+## Scheduled Maintenance (`memory-audit-daily`)
+
+To prevent accidental data loss, `gemini-rag` is **append-only**. For long-term use, we recommend registering a daily scheduled job (**`memory-audit-daily`**) via Hermes Agent's **Scheduled Jobs -> New Cron Job** UI (or by asking Hermes in chat):
+
+- **Name**: `memory-audit-daily`
+- **Frequency / Schedule**: `Daily` (e.g., `22:00` / cron `0 22 * * *`)
+- **Prompt** (ready to copy & paste):
+  ```text
+  Use `rag_memory` (`list` / `search`) to review recent long-term memories and summarize any duplicates, outdated facts, or contradictions for user confirmation. Do not call `delete` without explicit user approval.
+  ```
+- **Or ask Hermes in chat**:
+  > "Register a daily 22:00 scheduled job named `memory-audit-daily` using the prompt above."

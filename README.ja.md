@@ -29,7 +29,9 @@
    # 例: ~/.hermes/plugins/gemini-rag （または <HERMES_HOME>/plugins/gemini-rag）
    git clone <repo-url> ~/.hermes/plugins/gemini-rag
    ```
-2. Google API キーを Hermes の環境変数・`.env`・シークレットのいずれかに `GEMINI_API_KEY`（または `GOOGLE_API_KEY`）として設定します。
+2. Google API キーを以下のいずれかに設定します（上から順に参照）：
+   - **Live AI Router** の設定画面で Google API キーを登録済みの場合（`<HERMES_HOME>/live-ai-router/api_keys.json` の `"google"` を自動復号・共有）
+   - Hermes の環境変数・`.env`・シークレットの `GEMINI_API_KEY`（または `GOOGLE_API_KEY`）
 3. Hermes Agent を再起動すると `plugin.yaml` により自動で有効化されます。
 
 ---
@@ -41,3 +43,18 @@
 | `GEMINI_API_KEY` / `GOOGLE_API_KEY` | *（クラウド埋め込み利用時に必須）* | Google AI Studio API キー |
 | `GEMINI_RAG_DECISION` | `1` | `0` / `false` にすると Decisions API フィルタ・リランクを無効化 |
 | `GEMINI_DECISION_MODEL` | `gemini-decision-1` | Decisions API のモデル ID |
+
+---
+
+## 定期メンテナンス（スケジュール済みジョブ `memory-audit-daily`）
+
+`gemini-rag` は誤削除を防ぐため **追記ベース** で記憶を保存します。長期運用による重複・古い情報・矛盾の蓄積を防ぐため、Hermes Agent の **スケジュール済みジョブ**（新しい Cron ジョブ）またはチャット指示で、日次の棚卸しジョブ **`memory-audit-daily`** を登録しておくことを推奨します。
+
+- **名前**: `memory-audit-daily`
+- **頻度 / スケジュール**: `毎日`（例：`22:00` / Cron 構文 `0 22 * * *`）
+- **プロンプト**（そのままコピペして使えます）:
+  ```text
+  rag_memory の list / search を使って最近の長期記憶を点検し、重複・古い情報・矛盾している項目があれば確認待ちリストとして要約・提示してください。ユーザーの承認なしに自動で delete しないでください。
+  ```
+- **チャットで登録する場合の例**:
+  > 「上のプロンプト内容で、毎日 22:00 実行の `memory-audit-daily` をスケジュール済みジョブに登録して」

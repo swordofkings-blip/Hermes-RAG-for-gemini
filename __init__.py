@@ -9,6 +9,8 @@
 
 from __future__ import annotations
 
+import base64
+import ctypes
 import datetime
 import json
 import logging
@@ -19,6 +21,7 @@ import sqlite3
 import sys
 import urllib.error
 import urllib.request
+from ctypes import wintypes
 from pathlib import Path
 from typing import Any
 
@@ -69,6 +72,54 @@ MIN_SIMILARITY_SCORE = 0.35
 MAX_PREFETCH_CHARS = 2400
 
 
+def _win_dpapi_unprotect(enc_bytes: bytes) -> bytes:
+    """Windows DPAPI (CurrentUser) で暗号化されたバイト列を標準ライブラリのみで復号する。"""
+    class _DATA_BLOB(ctypes.Structure):
+        _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
+
+    buf = ctypes.create_string_buffer(enc_bytes, len(enc_bytes))
+    in_blob = _DATA_BLOB(len(enc_bytes), buf)
+    out_blob = _DATA_BLOB()
+    ok = ctypes.windll.crypt32.CryptUnprotectData(
+        ctypes.byref(in_blob), None, None, None, None, 0, ctypes.byref(out_blob)
+    )
+    if not ok:
+        raise RuntimeError("CryptUnprotectData failed")
+    try:
+        return ctypes.string_at(out_blob.pbData, out_blob.cbData)
+    finally:
+        ctypes.windll.kernel32.LocalFree(out_blob.pbData)
+
+
+def _load_router_google_api_key(home: Path) -> str:
+    """Live AI Router の暗号化保管庫 (api_keys.json) から 'google' キーを復号取得する。"""
+    override = os.environ.get("LIVE_AI_ROUTER_API_KEYS_PATH", "").strip()
+    store_path = Path(override) if override else (home / "live-ai-router" / "api_keys.json")
+    if not store_path.is_file():
+        return ""
+    try:
+        doc = json.loads(store_path.read_text(encoding="utf-8"))
+        entry = (doc.get("keys") or {}).get("google") if isinstance(doc, dict) else None
+        if not isinstance(entry, dict):
+            return ""
+        scheme = str(entry.get("scheme") or "").strip().lower()
+        b64 = str(entry.get("protected_b64") or "").strip()
+        if not b64:
+            return ""
+        if sys.platform == "win32" and scheme in ("", "windows-dpapi", "windows-dpapi-current-user"):
+            return _win_dpapi_unprotect(base64.b64decode(b64)).decode("utf-8", errors="replace").strip()
+        # 非 Windows 環境では Live AI Router 同梱の crypto_store.py があれば利用する
+        router_dir = store_path.parent
+        if (router_dir / "crypto_store.py").is_file():
+            if str(router_dir) not in sys.path:
+                sys.path.insert(0, str(router_dir))
+            from crypto_store import decrypt_secret
+            return str(decrypt_secret(b64, scheme) or "").strip()
+    except Exception:
+        return ""
+    return ""
+
+
 def _cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:
     """2つの同次元ベクトル間のコサイン類似度を計算する。"""
     if not vec_a or not vec_b or len(vec_a) != len(vec_b):
@@ -116,12 +167,16 @@ class GeminiRagMemoryProvider(MemoryProvider):
         return "gemini-rag"
 
     def _resolve_api_key(self, hermes_home: str | None = None) -> str:
-        """Hermes の secret_scope、環境変数、または .env から GEMINI_API_KEY を取得する。"""
+        """Live AI Router 暗号化保管庫、secret_scope、環境変数、.env の順で API キーを取得する。"""
+        home = Path(hermes_home) if hermes_home else _default_hermes_home()
+        # Live AI Router の設定画面で保存した単一キー設定をそのまま共有できるようにする
+        router_key = _load_router_google_api_key(home)
+        if router_key:
+            return router_key
         for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
             val = (get_secret(k) or os.environ.get(k) or "").strip()
             if val:
                 return val
-        home = Path(hermes_home) if hermes_home else _default_hermes_home()
         env_file = home / ".env"
         if env_file.is_file():
             for raw in env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
