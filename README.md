@@ -1,4 +1,4 @@
-# gemini-rag (Hermes Agent Memory Provider Plugin)
+# hermes-rag-for-gemini (Hermes Agent Memory Provider Plugin)
 
 **English** | [日本語](README.ja.md)
 
@@ -25,13 +25,13 @@ Pairs naturally with **Live AI Router** using the same Google API key.
 
 1. Copy or clone this folder into your Hermes plugins directory:
    ```bash
-   # Example: ~/.hermes/plugins/gemini-rag  (or <HERMES_HOME>/plugins/gemini-rag)
-   git clone <repo-url> ~/.hermes/plugins/gemini-rag
+   # Example: ~/.hermes/plugins/hermes-rag-for-gemini  (or <HERMES_HOME>/plugins/hermes-rag-for-gemini)
+   git clone <repo-url> ~/.hermes/plugins/hermes-rag-for-gemini
    ```
 2. Provide your Google API key using either method (checked in this order):
    - **Live AI Router**: Automatically shares and decrypts the `"google"` key saved via Live AI Router's settings UI (`<HERMES_HOME>/live-ai-router/api_keys.json`).
    - **Hermes environment / `.env` / secret store**: Set `GEMINI_API_KEY` (or `GOOGLE_API_KEY`).
-3. Restart Hermes Agent — `gemini-rag` is loaded automatically via `plugin.yaml`.
+3. Restart Hermes Agent — `hermes-rag-for-gemini` is loaded automatically via `plugin.yaml`.
 
 ---
 
@@ -47,7 +47,7 @@ Pairs naturally with **Live AI Router** using the same Google API key.
 
 ## Scheduled Maintenance (`memory-audit-daily`)
 
-To prevent accidental data loss, `gemini-rag` is **append-only**. For long-term use, we recommend registering a daily scheduled job (**`memory-audit-daily`**) via Hermes Agent's **Scheduled Jobs -> New Cron Job** UI (or by asking Hermes in chat):
+To prevent accidental data loss, `hermes-rag-for-gemini` is **append-only**. For long-term use, we recommend registering a daily scheduled job (**`memory-audit-daily`**) via Hermes Agent's **Scheduled Jobs -> New Cron Job** UI (or by asking Hermes in chat):
 
 - **Name**: `memory-audit-daily`
 - **Frequency / Schedule**: `Daily` (e.g., `22:00` / cron `0 22 * * *`)
@@ -63,5 +63,9 @@ To prevent accidental data loss, `gemini-rag` is **append-only**. For long-term 
 
 ## Compatibility Note (Other Long-Term Memory Systems)
 
-- **Running alongside other external long-term memory plugins/systems (e.g., Mem0, Zep) is not recommended.** Enabling multiple memory providers simultaneously causes duplicate `prefetch` context injection and diverging writes, leading to memory confusion and contradictions. Disable other external memory systems when using `gemini-rag`.
-- Hermes's built-in `MEMORY.md` and `USER.md` are safe to use together because `gemini-rag` automatically mirrors their writes into `rag_memory.db` via `on_memory_write`.
+- **Running alongside other external long-term memory plugins/systems (e.g., Mem0, Zep) is not recommended.** Enabling multiple memory providers simultaneously causes duplicate `prefetch` context injection and diverging writes, leading to memory confusion and contradictions. Disable other external memory systems when using `hermes-rag-for-gemini`.
+- Hermes's built-in `MEMORY.md` and `USER.md` are safe to use together because `hermes-rag-for-gemini` automatically mirrors their writes into `rag_memory.db` via `on_memory_write`.
+
+---
+
+> *Disclaimer: This is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Google LLC.*

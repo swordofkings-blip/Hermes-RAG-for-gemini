@@ -1,5 +1,5 @@
 """
-@title Hermes Memory Provider Plugin: gemini-rag
+@title Hermes Memory Provider Plugin: hermes-rag-for-gemini
 @description
   Google AI Studio の Gemini Embedding 2 (models/gemini-embedding-2) を本命とし、
   レート制限・エラー時に Gemini Embedding 1 (models/gemini-embedding-001)、
@@ -29,7 +29,7 @@ from agent.memory_provider import MemoryProvider, spawn_context_thread
 from agent.secret_scope import get_secret
 
 def _default_hermes_home() -> Path:
-    """HERMES_HOME 未設定時はプラグイン配置位置 (HERMES_HOME/plugins/gemini-rag) または ~/.hermes を返す。"""
+    """HERMES_HOME 未設定時はプラグイン配置位置 (HERMES_HOME/plugins/hermes-rag-for-gemini) または ~/.hermes を返す。"""
     env_home = os.environ.get("HERMES_HOME", "").strip()
     if env_home:
         return Path(env_home)
@@ -49,7 +49,7 @@ except Exception:
     def _redact_text(text: str) -> tuple[str, list[str]]:
         return text, []
 
-logger = logging.getLogger("plugins.gemini_rag")
+logger = logging.getLogger("plugins.hermes_rag_for_gemini")
 
 # 本命とフォールバックのモデルID（実APIのモデル一覧で確認済み）
 PRIMARY_EMBED_MODEL = "models/gemini-embedding-2"
@@ -164,7 +164,7 @@ class GeminiRagMemoryProvider(MemoryProvider):
 
     @property
     def name(self) -> str:
-        return "gemini-rag"
+        return "hermes-rag-for-gemini"
 
     def _resolve_api_key(self, hermes_home: str | None = None) -> str:
         """Live AI Router 暗号化保管庫、secret_scope、環境変数、.env の順で API キーを取得する。"""
@@ -488,7 +488,7 @@ class GeminiRagMemoryProvider(MemoryProvider):
             ans = data.get("answers")
             return ans if isinstance(ans, dict) else None
         except Exception as exc:
-            logger.debug("gemini-rag decisions skip (fail-open): %s", exc)
+            logger.debug("hermes-rag-for-gemini decisions skip (fail-open): %s", exc)
             return None
 
     def _should_save_turn_via_decisions(self, entry: str) -> bool:
@@ -516,7 +516,7 @@ class GeminiRagMemoryProvider(MemoryProvider):
             return True
         prob = float((ans.get("worth_saving") or {}).get("noul") or 0.0)
         if prob < SAVE_WORTH_MIN_PROB:
-            logger.debug("gemini-rag sync_turn skipped as noise (prob=%.2f)", prob)
+            logger.debug("hermes-rag-for-gemini sync_turn skipped as noise (prob=%.2f)", prob)
             return False
         return True
 
@@ -570,7 +570,7 @@ class GeminiRagMemoryProvider(MemoryProvider):
 
     def system_prompt_block(self) -> str:
         return (
-            "## Long-Term Semantic Memory (gemini-rag)\n"
+            "## Long-Term Semantic Memory (hermes-rag-for-gemini)\n"
             "無制限の長期記憶ストア `rag_memory`（Gemini Embedding 2 → 1 フォールバック）が有効です。\n"
             "- 毎ターン自動で関連記憶が `[Recalled Long-Term Memory]` として注入されます。ユーザーから「前に話した」と言われなくても、関連する好み・環境・過去の文脈を先回りして自然に回答や提案へ活かしてください。\n"
             "- 相談・おすすめ・作業依頼を受けた時、過去の好みや関連プロジェクトが役立ちそうであれば、言われなくても自発的に `rag_memory(action='search')` を引いてから回答してください。\n"
@@ -586,12 +586,12 @@ class GeminiRagMemoryProvider(MemoryProvider):
             raw_hits = self._search_items(q, top_k=RERANK_CANDIDATES, min_score=RERANK_PRE_MIN_SCORE)
             hits = self._rerank_hits_via_decisions(q, raw_hits, top_k=DEFAULT_TOP_K)
         except Exception as exc:
-            logger.warning("gemini-rag prefetch failed: %s", exc)
+            logger.warning("hermes-rag-for-gemini prefetch failed: %s", exc)
             return ""
         if not hits:
             return ""
 
-        lines = ["[Recalled Long-Term Memory (gemini-rag)]"]
+        lines = ["[Recalled Long-Term Memory (hermes-rag-for-gemini)]"]
         total_len = len(lines[0])
         for h in hits:
             line = f"- (#{h['id']} [{h['category']}] {h['updated_at']} / score={h['score']}) {h['content']}"
@@ -612,9 +612,9 @@ class GeminiRagMemoryProvider(MemoryProvider):
             try:
                 self._save_item(content.strip(), category=f"mirror:{target or 'memory'}")
             except Exception as exc:
-                logger.warning("gemini-rag on_memory_write mirror failed: %s", exc)
+                logger.warning("hermes-rag-for-gemini on_memory_write mirror failed: %s", exc)
 
-        t = spawn_context_thread(_mirror, name="gemini-rag-mirror")
+        t = spawn_context_thread(_mirror, name="hermes-rag-mirror")
         t.start()
 
     def sync_turn(self, user_content: str, assistant_content: str, *, session_id: str = "", messages: Any = None) -> None:
@@ -639,11 +639,11 @@ class GeminiRagMemoryProvider(MemoryProvider):
                     return
                 self._save_item(entry, category="chat_turn")
             except Exception as exc:
-                logger.warning("gemini-rag sync_turn failed: %s", exc)
+                logger.warning("hermes-rag-for-gemini sync_turn failed: %s", exc)
 
         if self._sync_thread and self._sync_thread.is_alive():
             self._sync_thread.join(timeout=3.0)
-        self._sync_thread = spawn_context_thread(_sync, name="gemini-rag-sync")
+        self._sync_thread = spawn_context_thread(_sync, name="hermes-rag-sync")
         self._sync_thread.start()
 
     def get_tool_schemas(self) -> list[dict[str, Any]]:

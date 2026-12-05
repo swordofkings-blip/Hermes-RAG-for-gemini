@@ -1,4 +1,4 @@
-# gemini-rag（Hermes Agent 長期記憶 RAG プラグイン）
+# hermes-rag-for-gemini（Hermes Agent 長期記憶 RAG プラグイン）
 
 [English](README.md) | **日本語**
 
@@ -26,8 +26,8 @@
 
 1. このフォルダを Hermes の `plugins` ディレクトリ配下へ配置します：
    ```bash
-   # 例: ~/.hermes/plugins/gemini-rag （または <HERMES_HOME>/plugins/gemini-rag）
-   git clone <repo-url> ~/.hermes/plugins/gemini-rag
+   # 例: ~/.hermes/plugins/hermes-rag-for-gemini （または <HERMES_HOME>/plugins/hermes-rag-for-gemini）
+   git clone <repo-url> ~/.hermes/plugins/hermes-rag-for-gemini
    ```
 2. Google API キーを以下のいずれかに設定します（上から順に参照）：
    - **Live AI Router** の設定画面で Google API キーを登録済みの場合（`<HERMES_HOME>/live-ai-router/api_keys.json` の `"google"` を自動復号・共有）
@@ -48,7 +48,7 @@
 
 ## 定期メンテナンス（スケジュール済みジョブ `memory-audit-daily`）
 
-`gemini-rag` は誤削除を防ぐため **追記ベース** で記憶を保存します。長期運用による重複・古い情報・矛盾の蓄積を防ぐため、Hermes Agent の **スケジュール済みジョブ**（新しい Cron ジョブ）またはチャット指示で、日次の棚卸しジョブ **`memory-audit-daily`** を登録しておくことを推奨します。
+`hermes-rag-for-gemini` は誤削除を防ぐため **追記ベース** で記憶を保存します。長期運用による重複・古い情報・矛盾の蓄積を防ぐため、Hermes Agent の **スケジュール済みジョブ**（新しい Cron ジョブ）またはチャット指示で、日次の棚卸しジョブ **`memory-audit-daily`** を登録しておくことを推奨します。
 
 - **名前**: `memory-audit-daily`
 - **頻度 / スケジュール**: `毎日`（例：`22:00` / Cron 構文 `0 22 * * *`）
@@ -64,5 +64,9 @@
 
 ## 注意事項（他の長期記憶システムとの併用）
 
-- **他の外部長期記憶プラグイン・システム（Mem0 / Zep など）との同時併用は非推奨**です。複数の記憶システムを有効にすると `prefetch` による二重注入や保存内容の食い違いが起き、記憶の混同・矛盾の原因になります。`gemini-rag` を使用する場合は、外部の長期記憶システムは無効にして単体で運用してください。
+- **他の外部長期記憶プラグイン・システム（Mem0 / Zep など）との同時併用は非推奨**です。複数の記憶システムを有効にすると `prefetch` による二重注入や保存内容の食い違いが起き、記憶の混同・矛盾の原因になります。`hermes-rag-for-gemini` を使用する場合は、外部の長期記憶システムは無効にして単体で運用してください。
 - Hermes 標準の `MEMORY.md` / `USER.md` は `on_memory_write` により自動で `rag_memory.db` へミラーリングされるため、そのまま併用して問題ありません。
+
+---
+
+> ※ 本プロジェクトは独立したオープンソースプラグインであり、Google LLC の公式製品ではなく、同社による提携・推奨・支援を受けたものではありません。

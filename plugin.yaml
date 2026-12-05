@@ -1,4 +1,4 @@
-name: gemini-rag
+name: hermes-rag-for-gemini
 version: 1.2.0
 description: "Gemini Embedding 2 (fallback: Embedding 1) + Decisions API 保存フィルタ/並列リランカー + SQLite 長期意味検索メモリー"
 hooks:
