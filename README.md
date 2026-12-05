@@ -57,3 +57,10 @@ To prevent accidental data loss, `gemini-rag` is **append-only**. For long-term 
   ```
 - **Or ask Hermes in chat**:
   > "Register a daily 22:00 scheduled job named `memory-audit-daily` using the prompt above."
+
+---
+
+## Compatibility Note (Other Long-Term Memory Systems)
+
+- **Running alongside other external long-term memory plugins/systems (e.g., Mem0, Zep) is not recommended.** Enabling multiple memory providers simultaneously causes duplicate `prefetch` context injection and diverging writes, leading to memory confusion and contradictions. Disable other external memory systems when using `gemini-rag`.
+- Hermes's built-in `MEMORY.md` and `USER.md` are safe to use together because `gemini-rag` automatically mirrors their writes into `rag_memory.db` via `on_memory_write`.
