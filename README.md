@@ -57,6 +57,7 @@ To prevent accidental data loss, `gemini-rag` is **append-only**. For long-term 
   ```
 - **Or ask Hermes in chat**:
   > "Register a daily 22:00 scheduled job named `memory-audit-daily` using the prompt above."
+- **Customization**: Feel free to adjust the schedule (e.g., weekly) or prompt to allow automatic `delete` for obvious duplicates if manual confirmation feels tedious (backing up `rag_memory.db` beforehand is recommended if you enable auto-deletion).
 
 ---
 
